@@ -33,6 +33,9 @@ test_data$city_group=factor(ifelse(test_data$city %in% cities,test_data$city,"Ot
 library(shiny)
 library(bslib)
 
+# Serve the images folder and list the pictures for the summary gallery
+addResourcePath("images", "images")
+image_files <- list.files("images", pattern = "\\.(jpe?g|png|webp|gif)$", ignore.case = TRUE)
 buffet_theme <- bs_theme(
   version = 5,
   bootswatch = "flatly",
@@ -90,6 +93,19 @@ ui <- fluidPage(
     }
     .app-title h1 { margin: 0; font-weight: 700; color: white; }
     .app-title p { margin: .25rem 0 0; opacity: .9; }
+    .image-gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .gallery-item {
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: .75rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .model-header { border-left: 6px solid #d9480f !important; }
     .model-header-title { font-weight: 600; font-size: 1.15rem; background: #fff4e6; }
     .well, .sidebar-card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.1); border-radius: .75rem; }
@@ -161,6 +177,12 @@ ui <- fluidPage(
               p("This project compares normal restaurants and buffet restaurants to see which one gives you a better bang for your buck."),
               p("Use the tabs on the left to explore each model. Every tab starts with a header that says which model is used and what it predicts.")
             )
+          ),
+          div(
+            class = "image-gallery",
+            lapply(image_files, function(f) {
+              div(class = "gallery-item", tags$img(src = paste0("images/", f), alt = tools::file_path_sans_ext(f)))
+            })
           )
           ),
         conditionalPanel(
