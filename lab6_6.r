@@ -197,8 +197,6 @@ server <- function(input, output) {
     mycuisine <- input$text
     plot5data <- restaurants[restaurants$cuisine == mycuisine, ]
     lm.fit=lm(stars~buffet+price_tier+log_reviews,data=plot5data)
-    lm.pred=predict(lm.fit,newdata=test_data)
-    mean.pred=rep(mean(train_data$stars),nrow(test_data))
     
     my_out2 <- capture.output({
     cat("Summary1: \n")
