@@ -95,7 +95,7 @@ ui <- fluidPage(
     .app-title p { margin: .25rem 0 0; opacity: .9; }
     .image-gallery {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 1rem;
       margin-top: 1rem;
     }
