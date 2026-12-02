@@ -36,37 +36,51 @@ library(bslib)
 # Define UI for application that draws a histogram
 ui <- fluidPage(
     id = "main_page",
+    tags$style(HTML("
+    pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    }
+    ")),
     # Application title
     titlePanel("To Buffet or Not to Buffet"),
 
     # Sidebar with a slider input for number of bins 
     sidebarLayout(
         sidebarPanel(
-            #textInput(
-              #inputId = "text",
-              #label = "Enter your cuisine to see how many restaurants with that cuisine:",
-              #value = "",
-              #placeholder = "Type something here..."
-            #),
             navset_card_underline(
               id = "active_tab",
               nav_panel("Summary", value = "summary"),
+              #stars lm from features
               nav_panel("Stars", value = "plot"),
+              #ratio of open buffets vs open restaurants
+              nav_panel("Open", value = "plot2"),
+              #average rating by buffet or not
+              nav_panel("Ratings", value = "plot3"),
+              #k-means clustering (2)
+              nav_panel("Cluster", value = "plot4"),
+              #Random forest for cuisine
+              nav_panel("Cuisine", value = "plot5")
             ),
             conditionalPanel(
             condition = "input.active_tab == 'plot2'"
             
             ),
+            conditionalPanel(
+            condition = "input.active_tab == 'plot3'"
+            ),
+            conditionalPanel(
+            condition = "input.active_tab == 'plot4'"
+            ),
+            conditionalPanel(
+            condition = "input.active_tab == 'plot5'",
+            textInput("text", "")
+            )
         ),
         # Show a plot of the generated distribution
         mainPanel(
         conditionalPanel(
           condition = "input.active_tab == 'summary'",
-          #textInput(inputId = "bins",
-          #        label = "Enter bin number",
-          #        value = "",
-          #        placeholder = "text goes here"),
-          #plotOutput("distPlot")
           h1("To Buffet or Not to Buffet"),
           p("that is the question. Whether tis nobler of the mind to eat at a buffet or a la carte"),
           br(),
@@ -74,57 +88,127 @@ ui <- fluidPage(
           ),
         conditionalPanel(
           condition = "input.active_tab == 'plot'",
+          verbatimTextOutput("plot")
           
         ),
+        conditionalPanel(
+          condition = "input.active_tab == 'plot2'",
+          verbatimTextOutput("plot2")
+        ), 
+        conditionalPanel(
+          condition = "input.active_tab == 'plot3'",
+          plotOutput("plot3")
+        ),
+        conditionalPanel(
+          condition = "input.active_tab == 'plot4'",
+          verbatimTextOutput("plot4")
+        ),
+        conditionalPanel(
+          condition = "input.active_tab == 'plot5'",
+          verbatimTextOutput("plot5")
+        ),
         )
-    )
+)
 )
 
 # Define server logic required to draw a histogram
 server <- function(input, output) {
-
-    output$distPlot <- renderPlot({
-        # generate bins based on input$bins from ui.R
-        x    <- faithful[, 2]
-        bins <- seq(min(x), max(x), length.out = as.numeric(input$bins) + 1)
-
-        # draw the histogram with the specified number of bins
-        hist(x, breaks = bins, col = 'darkgray', border = 'white',
-             xlab = 'Waiting time to next eruption (in mins)',
-             main = 'Histogram of waiting times')
-    })
-    output$distPlot2 <- renderPlot({
-      # generate bins based on input$bins from ui.R
-      x    <- faithful[, 1]
-      bins <- seq(min(x), max(x), length.out = input$bins + 1)
-      
-      # draw the histogram with the specified number of bins
-      hist(x, breaks = bins, col = 'darkgray', border = 'white',
-           xlab = 'Eruption time (in mins)',
-           main = 'Histogram of eruption times')
-    })
-    output$clusterPlot <- renderPlot({
-      # generate bins based on input$bins from ui.R
-      x    <- faithful[, 1]
-      bins <- seq(min(x), max(x), length.out = input$bins + 1)
-      faithful.cluster = kmeans(faithful[, 1:2], iter.max = 500, centers = input$bins, nstart = 2)
-      # draw the histogram with the specified number of bins
-      plot(faithful, col = faithful.cluster$cluster)
-    })
-    output$regressPlot <- renderText({
-      # generate bins based on input$bins from ui.R
-      mytext = input$text
-      mynum = as.numeric(mytext)
-      faithful.regress = lm(waiting ~ eruptions, data = faithful)
-      faithful.predict = predict(faithful.regress, data.frame(eruptions=mynum), type = "response")
-      # draw the histogram with the specified number of bins
-      paste("wait time: ", faithful.predict)
-    })
+  
     output$cuisinePlot <- renderText({
 	mycuisine <- input$text
-     paste("Number of restuarants with this cuisine: ", sum(grepl(mycuisine, restaurant$categories)))})
-}
+     paste("Number of restuarants with this cuisine: ", sum(grepl(mycuisine, restaurant$categories)))
+  })
 
+  output$plot <- renderPrint({
+    # Create the linear regression model stars from features
+    lm.fit=lm(stars~buffet+cuisine+city_group+price_tier+log_reviews,data=train_data)
+    lm.pred=predict(lm.fit,newdata=test_data)
+    mean.pred=rep(mean(train_data$stars),nrow(test_data))
+    
+    printout <- capture.output({
+    summary(lm.fit)
+    })
+    paste(printout)
+    
+  })
+  output$plot2 <- renderPrint({
+    #logistic open
+    glm.fits=glm(is_open~buffet+cuisine+city_group+price_tier+stars+log_reviews,data=train_data,family=binomial)
+    glm.probs=predict(glm.fits,newdata=test_data,type="response")
+    glm.pred=ifelse(glm.probs>=0.5,1,0)
+    open.pred=rep(as.integer(mean(train_data$is_open)>=0.5),nrow(test_data))
+    printout2 <- capture.output({
+    summary(glm.fits)
+    })
+    paste(printout2)
+  })
+  output$plot3 <- renderPlot({
+    restaurant_labels=c("Regular restaurants","Buffet restaurants")
+    par(mfrow=c(1,1),mar=c(6.1,4.1,4.1,2.1))
+    boxplot(stars~buffet,data=restaurants,names=restaurant_labels,
+            main="Customer ratings: regular vs. buffet restaurants",
+            xlab="Restaurant type",ylab="Yelp rating (stars)",ylim=c(1,5))
+    mtext("Regular = no buffet/AYCE label found; buffet includes all-you-can-eat.",
+          side=1,line=4.3,cex=0.75)
+    
+  })
+  output$plot4 <- renderPrint({
+    #How similar are buffet restaurants? If we divide the dataset into 2
+    #does it separate buffet vs non buffet or by something else like cuisine
+    buffets <- restaurants[restaurants$buffet == "Flagged", ]
+    not_buffet <- restaurants[restaurants$buffet == "No flag", ]
+    
+    buffets_sample <- buffets[sample(nrow(buffets), 100), ]
+    not_buffet_sample <- not_buffet[sample(nrow(not_buffet), 100), ]
+    
+    mix <- rbind(buffets_sample, not_buffet_sample)
+    features <- mix[c("log_reviews", "price_tier")]
+    features$log_reviews[is.na(features$log_reviews)] <- 0
+    features$price_tier[is.na(features$price_tier)] <- "Unknown"
+    
+    features$price_tier <- as.character(features$price_tier)
+    
+    features$price_tier[features$price_tier == "Unknown"] <- "0"
+    features$price_tier[features$price_tier == "$"] <- "1"
+    features$price_tier[features$price_tier == "$$"] <- "2"
+    features$price_tier[features$price_tier == "$$$"] <- "3"
+    features$price_tier[features$price_tier == "$$$$"] <- "4"
+    
+    features$isBuffet <- 0
+    features$isBuffet[mix$buffet == "Flagged"] <- 1
+    km <- kmeans(features, 2, iter.max = 10)
+    #sample 100 from each cluster
+    c1 <- mix[km$cluster == 1, ]
+    c2 <- mix[km$cluster == 2, ]
+    sample_c1 <- c1
+    sample_c2 <- c2
+    #sample_c1 <- c1[sample(nrow(c1), size = 100, replace = FALSE), ]
+    #sample_c2 <- c2[sample(nrow(c2), size = 100, replace = FALSE), ]
+    my_out <- capture.output({
+      cat("Summary1: \n")
+      print(summary(sample_c1))
+      cat("Summary2: \n")
+      print(summary(sample_c2))
+      })
+    paste(my_out)
+  })
+  output$plot5 <- renderPrint({
+    #linear regression based on cuisine feature
+    mycuisine <- input$text
+    plot5data <- restaurants[restaurants$cuisine == mycuisine, ]
+    lm.fit=lm(stars~buffet+price_tier+log_reviews,data=plot5data)
+    lm.pred=predict(lm.fit,newdata=test_data)
+    mean.pred=rep(mean(train_data$stars),nrow(test_data))
+    
+    my_out2 <- capture.output({
+    cat("Summary1: \n")
+    print(summary(lm.fit))
+    })
+    paste(my_out2)
+    
+  })
+
+}
 # Run the application 
 shinyApp(ui = ui, server = server)
 
