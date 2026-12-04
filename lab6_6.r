@@ -32,17 +32,19 @@ test_data$city_group=factor(ifelse(test_data$city %in% cities,test_data$city,"Ot
 
 library(shiny)
 library(bslib)
+source("dashboard_helpers.R", local = TRUE)
 
 # Serve the images folder and list the pictures for the summary gallery
 addResourcePath("images", "images")
+addResourcePath("assets", "www")
 image_files <- list.files("images", pattern = "\\.(jpe?g|png|webp|gif)$", ignore.case = TRUE)
 buffet_theme <- bs_theme(
   version = 5,
   bootswatch = "flatly",
-  primary = "#d9480f",
+  primary = "#c2410c",
   secondary = "#495057",
-  base_font = font_google("Inter", local = FALSE),
-  heading_font = font_google("Poppins", local = FALSE)
+  base_font = font_google("DM Sans", local = FALSE),
+  heading_font = font_google("DM Sans", local = FALSE)
 )
 
 # Header card shown above each model: which model, what it predicts, and from what
@@ -51,7 +53,6 @@ model_header <- function(title, model, predicts, inputs, note = NULL) {
     class = "model-header border-0 shadow-sm",
     card_header(
       class = "model-header-title",
-      span(class = "me-2", "\U0001F4CA"),
       title
     ),
     card_body(
@@ -81,50 +82,10 @@ output_card <- function(...) {
 ui <- fluidPage(
     id = "main_page",
     theme = buffet_theme,
-    tags$style(HTML("
-    body { background-color: #f6f7f9; }
-    .app-title {
-      background: linear-gradient(135deg, #d9480f, #f59f00);
-      color: white;
-      padding: 1.5rem 2rem;
-      border-radius: 0 0 1rem 1rem;
-      margin: 0 -15px 1.5rem -15px;
-      box-shadow: 0 4px 12px rgba(0,0,0,.15);
-    }
-    .app-title h1 { margin: 0; font-weight: 700; color: white; }
-    .app-title p { margin: .25rem 0 0; opacity: .9; }
-    .image-gallery {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-    .gallery-item {
-      aspect-ratio: 4 / 3;
-      overflow: hidden;
-      border-radius: .75rem;
-      box-shadow: 0 2px 8px rgba(0,0,0,.15);
-    }
-    .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .model-header { border-left: 6px solid #d9480f !important; }
-    .model-header-title { font-weight: 600; font-size: 1.15rem; background: #fff4e6; }
-    .well, .sidebar-card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.1); border-radius: .75rem; }
-    .nav-pills { flex-direction: column; flex-wrap: nowrap; gap: .25rem; }
-    .nav-pills .nav-link, .nav-pills > li > a { border-radius: .5rem; font-weight: 500; }
-    pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      background: #fbfbfc;
-      border: 1px solid #e9ecef;
-      border-radius: .5rem;
-      font-size: .8rem;
-      max-height: 600px;
-      overflow-y: auto;
-    }
-    ")),
+    tags$head(tags$link(rel = "stylesheet", href = "assets/dashboard.css")),
     # Application title
     div(class = "app-title",
-        h1("\U0001F37D To Buffet or Not to Buffet"),
+        h1(brand_mark, "To Buffet or Not to Buffet"),
         p("Do buffets give you more bang for your buck than a la carte?")
     ),
 
@@ -168,6 +129,8 @@ ui <- fluidPage(
         width = 10,
         conditionalPanel(
           condition = "input.active_tab == 'summary'",
+          uiOutput("summary_head"),
+          chart_card("Price tier mix", "Share of each group's restaurants", plotOutput("summary_price", height = "300px")),
           card(
             class = "border-0 shadow-sm",
             card_header(class = "model-header-title", "About this project"),
@@ -187,56 +150,69 @@ ui <- fluidPage(
           ),
         conditionalPanel(
           condition = "input.active_tab == 'plot'",
+          uiOutput("stars_head"),
           model_header(
             "Stars: what drives a restaurant's rating?",
-            "Linear regression (lm)",
+            "Linear regression",
             "Yelp star rating (1-5) of a restaurant",
             "Buffet flag, cuisine, city group (top 10 cities + Other), price tier, and log(review count)",
             "Trained on a random 80% of restaurants. Positive coefficients mean higher predicted stars."
           ),
+          chart_card("What moves a restaurant's rating", "Change in stars, with 95% confidence interval", plotOutput("stars_plot", height = "500px")),
           output_card(verbatimTextOutput("plot"))
         ),
         conditionalPanel(
           condition = "input.active_tab == 'plot2'",
+          uiOutput("open_head"),
           model_header(
             "Open: is the restaurant still in business?",
-            "Logistic regression (glm, binomial)",
+            "Logistic regression",
             "Probability that a restaurant is still open (is_open = 1)",
             "Buffet flag, cuisine, city group, price tier, stars, and log(review count)",
             "Coefficients are log-odds: positive values mean a higher chance of being open."
           ),
+          chart_card("What predicts staying open", "Odds ratio, with 95% confidence interval", plotOutput("open_plot", height = "520px")),
           output_card(verbatimTextOutput("plot2"))
         ), 
         conditionalPanel(
           condition = "input.active_tab == 'plot3'",
+          uiOutput("ratings_head"),
           model_header(
             "Ratings: buffet vs. regular restaurants",
-            "Boxplot comparison (descriptive, not a fitted model)",
-            "Nothing is predicted; it compares the distribution of Yelp stars between groups",
+            "Boxplot comparison",
+            "Nothing is predicted. It compares the distribution of Yelp stars between groups",
             "Yelp stars grouped by buffet flag"
           ),
+          chart_card("How ratings are distributed", "Share of each group's restaurants", plotOutput("ratings_plot", height = "300px")),
           output_card(plotOutput("plot3"))
         ),
         conditionalPanel(
           condition = "input.active_tab == 'plot4'",
+          uiOutput("cluster_head"),
           model_header(
             "Cluster: do buffets group together?",
-            "K-means clustering (k = 2, unsupervised)",
-            "No target variable; it splits restaurants into 2 clusters to see if they separate buffets from non-buffets",
+            "K-means clustering",
+            "No target variable. It splits restaurants into 2 clusters to see if they separate buffets from non-buffets",
             "log(review count), price tier, and buffet flag on a sample of 100 buffets + 100 regular restaurants",
             "Output shows a summary of each cluster."
+          ),
+          chart_pair(
+            chart_card("Who is in each cluster", "Sample of 200", plotOutput("cluster_mix_plot", height = "300px")),
+            chart_card("Price tier by cluster", "Sample of 200", plotOutput("cluster_price_plot", height = "300px"))
           ),
           output_card(verbatimTextOutput("plot4"))
         ),
         conditionalPanel(
           condition = "input.active_tab == 'plot5'",
+          uiOutput("cuisine_head"),
           model_header(
             "Cuisine: ratings within one cuisine",
-            "Linear regression (lm), fit separately for the chosen cuisine",
+            "Linear regression",
             "Yelp star rating (1-5) for restaurants of the selected cuisine",
             "Buffet flag, price tier, and log(review count)",
             "Type a cuisine name (e.g. American) in the box on the left."
           ),
+          chart_card("What moves the rating", "Change in stars, with 95% confidence interval", plotOutput("cuisine_plot", height = "300px")),
           output_card(verbatimTextOutput("plot5"))
         )
         )
@@ -245,6 +221,21 @@ ui <- fluidPage(
 
 # Define server logic required to draw a histogram
 server <- function(input, output, session) {
+
+    # Charts and findings for each tab (see dashboard_helpers.R)
+    output$summary_head <- renderUI(summary_head())
+    output$summary_price <- renderPlot(summary_price_plot(), bg = "transparent", res = 96)
+    output$stars_head <- renderUI(stars_head())
+    output$stars_plot <- renderPlot(stars_plot(), bg = "transparent", res = 96)
+    output$open_head <- renderUI(open_head())
+    output$open_plot <- renderPlot(open_plot(), bg = "transparent", res = 96)
+    output$ratings_head <- renderUI(ratings_head())
+    output$ratings_plot <- renderPlot(ratings_plot(), bg = "transparent", res = 96)
+    output$cluster_head <- renderUI(cluster_head())
+    output$cluster_mix_plot <- renderPlot(cluster_mix_plot(), bg = "transparent", res = 96)
+    output$cluster_price_plot <- renderPlot(cluster_price_plot(), bg = "transparent", res = 96)
+    output$cuisine_head <- renderUI(cuisine_head(input$text))
+    output$cuisine_plot <- renderPlot(cuisine_plot(input$text), bg = "transparent", res = 96)
   
     output$cuisinePlot <- renderText({
 	mycuisine <- input$text
@@ -271,7 +262,7 @@ server <- function(input, output, session) {
   output$plot3 <- renderPlot({
     restaurant_labels=c("Regular restaurants","Buffet restaurants")
     par(mfrow=c(1,1),mar=c(6.1,4.1,4.1,2.1))
-    boxplot(stars~buffet,data=restaurants,names=restaurant_labels,
+    boxplot(stars~buffet,data=restaurants,names=restaurant_labels,col=c("#b9b2a9","#c2410c"),border="#44403c",frame.plot=FALSE,las=1,
             main="Customer ratings: regular vs. buffet restaurants",
             xlab="Restaurant type",ylab="Yelp rating (stars)",ylim=c(1,5))
     mtext("Regular = no buffet/AYCE label found; buffet includes all-you-can-eat.",
@@ -281,6 +272,7 @@ server <- function(input, output, session) {
   output$plot4 <- renderPrint({
     #How similar are buffet restaurants? If we divide the dataset into 2
     #does it separate buffet vs non buffet or by something else like cuisine
+    set.seed(438)  # same sample as the cluster charts
     buffets <- restaurants[restaurants$buffet == "Flagged", ]
     not_buffet <- restaurants[restaurants$buffet == "No flag", ]
     

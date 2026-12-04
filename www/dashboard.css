@@ -1,0 +1,124 @@
+/* Buffet or not: dashboard styles.
+   Style: accent ladder. One brand hue (orange) on small marks and data,
+   its pale tints on areas. Flat surfaces, 1px borders, no shadows.
+   Grid: page gutter 32px, one gap (24px), sidebar 200px. */
+
+:root {
+  --ground: #fbf8f5;
+  --surface: #ffffff;
+  --raised: #f4f1ed;
+  --border: #e7e2dc;
+  --rule: #f1ede8;
+  --control: #d3cdc5;
+  --text: #1c1917;
+  --muted: #5f5953;
+  --accent: #c2410c;
+  --accent-soft: #fff4ed;
+  --accent-ink: #7c2d12;
+  --active: #ece7e1;
+  --radius-card: 8px;
+  --gap: 24px;
+}
+
+html, body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+#main_page { max-width: none; padding: 0 32px 48px; }
+
+/* ---------- title ---------- */
+.app-title { margin: 0; padding: 28px 0 24px; background: none; color: var(--text); }
+.app-title h1 {
+  display: flex; align-items: center; gap: 12px; margin: 0;
+  font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--text);
+}
+.app-title p { margin: 4px 0 0 40px; font-size: 14px; color: var(--muted); opacity: 1; }
+
+/* ---------- shell: sidebar + main ---------- */
+#main_page > .row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; margin: 0; }
+#main_page > .row > [class*="col-"] { width: auto; max-width: none; padding: 0; }
+
+.well { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; margin: 0; }
+.well .row { margin: 0; }
+.well .row > * { padding: 0; width: 100%; max-width: none; }
+.well .tab-content { display: none; }
+.well .nav-pills { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+.well .nav-pills .nav-link {
+  height: 32px; padding: 0 12px; display: flex; align-items: center;
+  border-radius: 8px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 400;
+}
+.well .nav-pills .nav-link:hover { background: var(--rule); color: var(--text); }
+.well .nav-pills .nav-link.active { background: var(--active); color: var(--text); font-weight: 500; }
+.well .nav-pills .nav-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.well .form-group { margin-top: 24px; }
+.well label { font-size: 14px; color: var(--muted); }
+.well .form-control {
+  height: 32px; padding: 0 12px; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); box-shadow: none;
+}
+.well .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #fddcc7; }
+
+/* One gap between everything stacked in the main column */
+#main_page > .row > div:last-child > div > * + * { margin-top: var(--gap); }
+
+/* ---------- page head ---------- */
+.page-head h2 { margin: 0; font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.page-head p { margin: 6px 0 0; max-width: 880px; font-size: 16px; line-height: 24px; color: var(--muted); }
+.page-head p b { color: var(--text); font-weight: 600; }
+
+/* ---------- cards: bslib cards and chart cards ---------- */
+.card, .panel {
+  background: var(--surface); border: 1px solid var(--border) !important; border-radius: var(--radius-card);
+  box-shadow: none !important; min-width: 0;
+}
+.panel { padding: 20px 24px 22px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 16px; }
+.panel-head h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.panel-head .meta { font-size: 12px; line-height: 16px; color: var(--muted); }
+.panel .shiny-plot-output { margin: 0 -4px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+
+.card-header, .model-header-title {
+  background: none; border: 0; padding: 20px 24px 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em;
+}
+.card-body { padding: 16px 24px 22px; }
+.card-body h3 { font-size: 18px; font-weight: 600; }
+.card-body p { margin-bottom: 8px; }
+.model-header dl { font-size: 14px; }
+.model-header dt { font-weight: 400; color: var(--muted); }
+.badge.bg-primary { background: var(--accent-soft) !important; color: var(--accent-ink); font-weight: 500; border-radius: 4px; padding: 4px 8px; font-size: 12px; }
+.model-header .text-muted { color: var(--muted) !important; }
+
+pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow-y: auto; margin: 0;
+  background: var(--raised); border: 0; border-radius: 6px; padding: 16px; font-size: 12px; line-height: 18px; color: var(--text);
+}
+
+/* ---------- gallery ---------- */
+.image-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.gallery-item { aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-card); background: var(--raised); box-shadow: none; }
+.gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.shiny-output-error-validation { color: var(--muted); font-size: 14px; }
+
+/* ---------- tablet and phone ---------- */
+@media (max-width: 1100px) {
+  .image-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  #main_page { padding: 0 16px 36px; }
+  .app-title { padding: 14px 0 12px; }
+  .app-title p { display: none; }
+  #main_page > .row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .well .nav-pills { flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+  .well .nav-pills .nav-link { height: 44px; flex: none; }
+  .well .form-group { margin-top: 12px; }
+  .page-head h2 { font-size: 24px; line-height: 30px; }
+  .page-head p { font-size: 14px; line-height: 20px; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: 16px; }
+}
