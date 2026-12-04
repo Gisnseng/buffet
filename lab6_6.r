@@ -21,14 +21,6 @@ cities=names(sort(table(train_data$city),decreasing=TRUE))[1:10]
 train_data$city_group=factor(ifelse(train_data$city %in% cities,train_data$city,"Other"),levels=c(cities,"Other"))
 test_data$city_group=factor(ifelse(test_data$city %in% cities,test_data$city,"Other"),levels=c(cities,"Other"))
 
-#restaurant <- stream_in(file("yelp_academic_dataset_business.json"))
-#restaurant$isBuffet <- grepl("buffet", restaurant$categories)
-
-#restaurant$cuisine <- "NA"
-#restaurant$cuisine[grepl("Mexican|mexican|mexico|spanish|Spanish", restaurant$categories)] <- "Mexican"
-#restaurant$cuisine[grepl("Italian|italian|italy", restaurant$categories)] <- "Italian"
-
-
 
 library(shiny)
 library(bslib)
@@ -300,8 +292,7 @@ server <- function(input, output, session) {
     c2 <- mix[km$cluster == 2, ]
     sample_c1 <- c1
     sample_c2 <- c2
-    #sample_c1 <- c1[sample(nrow(c1), size = 100, replace = FALSE), ]
-    #sample_c2 <- c2[sample(nrow(c2), size = 100, replace = FALSE), ]
+
     cat("Cluster 1:\n")
     print(summary(sample_c1))
     cat("\nCluster 2:\n")

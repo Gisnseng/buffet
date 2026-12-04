@@ -29,13 +29,13 @@ cluster_mix <- memo(function() {
   mix
 })
 
-# ---- layout pieces
+# layout pieces
 brand_mark <- HTML('<svg width="28" height="28" viewBox="0 0 28 28" aria-label="Buffet or not"><circle cx="14" cy="14" r="11.5" fill="none" stroke="#c2410c" stroke-width="2.5"/><circle cx="14" cy="14" r="5.5" fill="#c2410c"/></svg>')
 page_head <- function(title, finding) div(class = "page-head", h2(title), p(HTML(finding)))
 chart_card <- function(title, meta, ...) div(class = "panel", div(class = "panel-head", h3(title), span(class = "meta", meta)), ...)
 chart_pair <- function(...) div(class = "pair", ...)
 
-# ---- chart style
+# chart style
 theme_dash <- function() {
   theme_minimal(base_size = 13) +
     theme(text = element_text(colour = ink), axis.text = element_text(colour = muted, size = 11),
@@ -78,6 +78,7 @@ coef_table <- function(fit, exponentiate = FALSE) {
                    levels = c("Buffet", "p < 0.05", "p ≥ 0.05"))
   d
 }
+# coefficient plot for model summaries
 coef_plot <- function(d, ref, xlab, log_scale = FALSE) {
   p <- ggplot(d, aes(y = label, colour = kind)) +
     geom_vline(xintercept = ref, colour = "#c9c2b9", linetype = "dashed") +
@@ -90,17 +91,19 @@ coef_plot <- function(d, ref, xlab, log_scale = FALSE) {
 }
 buffet_row <- function(d) d[d$term == "buffetFlagged", ]
 
-# ---- one finding and one or two charts per tab
+# one finding and one or two charts per tab
 summary_head <- function() {
   m <- tapply(restaurants$stars, restaurants$buffet, mean, na.rm = TRUE)
   page_head("Summary", sprintf("Buffets average <b>%.2f stars</b> against %.2f for regular restaurants, across %s restaurants.",
                                m[["Flagged"]], m[["No flag"]], format(nrow(restaurants), big.mark = ",")))
 }
+# summary tab: price distribution by buffet flag
 summary_price_plot <- function() {
   d <- shares(tiers(restaurants$price_tier), restaurants$buffet)
   group_bars(d) + scale_y_continuous(labels = function(v) paste0(100 * v, "%"), expand = expansion(mult = c(0, 0.08)))
 }
 
+# stars tab: buffet effect on ratings
 stars_head <- function() {
   b <- buffet_row(coef_table(fit_stars()))
   page_head("Stars", sprintf("With cuisine, city, price and review count held equal, buffets are rated <b>%.2f stars</b> %s regular restaurants.",
@@ -108,13 +111,16 @@ stars_head <- function() {
 }
 stars_plot <- function() coef_plot(coef_table(fit_stars()), 0, "Change in predicted stars")
 
+# open tab: buffet effect on being open
 open_head <- function() {
   b <- buffet_row(coef_table(fit_open(), exponentiate = TRUE))
   page_head("Open", sprintf("Holding stars, price, cuisine and city equal, a buffet has <b>%.0f%% %s</b> odds of still being open than a regular restaurant.",
                             abs(100 * (b$est - 1)), ifelse(b$est < 1, "lower", "higher")))
 }
+
 open_plot <- function() coef_plot(coef_table(fit_open(), exponentiate = TRUE), 1, "Odds ratio of being open (log scale)", log_scale = TRUE)
 
+# ratings tab: buffet effect on high ratings
 ratings_head <- function() {
   top <- tapply(restaurants$stars >= 4, restaurants$buffet, mean, na.rm = TRUE)
   page_head("Ratings", sprintf("<b>%.0f%% of buffets</b> are rated 4 stars or more, against %.0f%% of regular restaurants.",
@@ -123,6 +129,7 @@ ratings_head <- function() {
 ratings_plot <- function() group_bars(shares(restaurants$stars, restaurants$buffet)) + labs(x = "Yelp rating (stars)") +
   scale_y_continuous(labels = function(v) paste0(100 * v, "%"), expand = expansion(mult = c(0, 0.08)))
 
+# cluster tab: buffet distribution across clusters
 cluster_head <- function() {
   cl <- cluster_mix()
   s <- tapply(cl$buffet == "Flagged", cl$cluster, mean)
